@@ -87,6 +87,12 @@ function nextPdfFilename(){
  try{localStorage.setItem(key,String(count));}catch(e){}
  return `${date}_${String(count).padStart(3,"0")}.pdf`;
 }
+function clearPhotoStock(){
+ files=[];
+ refresh();
+ $("#status").textContent="";
+ $("#status").closest(".panel").hidden=true;
+}
 function refresh(){
  const box=$("#items");box.innerHTML="";
  $("#stockCount").textContent=`写真ストック：${files.length}枚`;
@@ -171,6 +177,7 @@ $("#make").onclick=async()=>{
   if(linkedProjectId&&returnUrlParam){
    try{
     await savePdfForFieldReturn(result.blob,pdfFilename);
+    clearPhotoStock();
     return;
    }catch(returnError){
     console.warn('現場画面への復帰連携に失敗しました',returnError);
@@ -212,10 +219,7 @@ $("#make").onclick=async()=>{
    `試行回数：${result.attempts}\n\n`+
    (achieved?"PDFを作成しました。":"写真の枚数・内容によっては500KB前後にできない場合があります。写真を分割すると画質を保ちやすくなります。")+saveMessage;
   if(outputStarted){
-   files=[];
-   refresh();
-   $("#status").textContent="";
-   $("#status").closest(".panel").hidden=true;
+   clearPhotoStock();
   }
  }catch(e){
   $("#status").closest(".panel").hidden=false;

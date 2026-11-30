@@ -178,23 +178,28 @@ $("#make").onclick=async()=>{
   }
   const isAppleMobile=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
   let saveMessage="";
+  let outputStarted=false;
 
   if(isAppleMobile && navigator.share && navigator.canShare && navigator.canShare({files:[pdfFile]})){
    try{
     await navigator.share({files:[pdfFile],title:pdfFilename});
+    outputStarted=true;
     saveMessage="\n\niPhoneの共有メニューを開きました。「ファイルに保存」を選び、保存先を指定してください。";
    }catch(shareError){
     if(shareError.name==="AbortError"){
+     outputStarted=false;
      saveMessage="\n\n共有メニューが閉じられました。PDFはまだ保存されていない可能性があります。もう一度作成して「ファイルに保存」を選んでください。";
     }else{
      const url=URL.createObjectURL(result.blob),a=document.createElement("a");
      a.href=url;a.download=pdfFilename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+     outputStarted=true;
      saveMessage="\n\niPhoneの共有保存が利用できなかったため、Safariのダウンロード方式に切り替えました。";
     }
    }
   }else{
    const url=URL.createObjectURL(result.blob),a=document.createElement("a");
    a.href=url;a.download=pdfFilename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   outputStarted=true;
    saveMessage="\n\nPDFのダウンロードを開始しました。保存先はブラウザーの設定に従います。";
   }
   const achieved=result.blob.size<=targetBytes*1.04;
@@ -205,6 +210,11 @@ $("#make").onclick=async()=>{
    `適用画質：${Math.round(result.quality*100)}%\n画像最大辺：${result.edge}px\n`+
    `試行回数：${result.attempts}\n\n`+
    (achieved?"PDFを作成しました。":"写真の枚数・内容によっては500KB前後にできない場合があります。写真を分割すると画質を保ちやすくなります。")+saveMessage;
+  if(outputStarted){
+   files=[];
+   refresh();
+   $("#status").textContent+="\\\\n\\\\n写真ストックをクリアしました。次のPDFを作成できます。";
+  }
  }catch(e){
   $("#status").textContent="処理できませんでした："+(e.message||e)+"\nHEICなど、ブラウザーが直接読み込めない形式はJPG/PNGに変換してからお試しください。";
  }finally{$("#make").disabled=!files.length;}

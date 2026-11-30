@@ -213,7 +213,7 @@ $("#make").onclick=async()=>{
   if(outputStarted){
    files=[];
    refresh();
-   $("#status").textContent+="\\\\n\\\\n写真ストックをクリアしました。次のPDFを作成できます。";
+   $("#status").textContent+="\n\n写真ストックをクリアしました。次のPDFを作成できます。";
   }
  }catch(e){
   $("#status").textContent="処理できませんでした："+(e.message||e)+"\nHEICなど、ブラウザーが直接読み込めない形式はJPG/PNGに変換してからお試しください。";

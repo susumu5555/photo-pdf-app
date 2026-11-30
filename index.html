@@ -230,7 +230,7 @@ $("#make").onclick=async()=>{
 </script><script>
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("PWA登録に失敗:", err));
+    navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>reg.update()).catch(err => console.warn("PWA登録に失敗:", err));
   });
 }
 </script>

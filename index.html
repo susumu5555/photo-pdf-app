@@ -25,7 +25,7 @@ input[type=range]{width:100%}select{width:100%;padding:10px;border:1px solid #cb
 .items{display:grid;gap:9px;margin-top:12px}.item{display:flex;align-items:center;gap:12px;border:1px solid #e0e7eb;border-radius:10px;padding:8px}
 .thumb{width:66px;height:66px;object-fit:cover;border-radius:7px;background:#eef2f4}.name{font-size:13px;overflow-wrap:anywhere;flex:1}
 .item button{padding:7px 10px}.privacy{display:flex;gap:9px;align-items:flex-start;color:#285b43;font-size:13px}
-.camera-layer{position:fixed;inset:0;background:#000e;z-index:9999;display:none;align-items:center;justify-content:center;padding:16px}.camera-layer.open{display:flex}.camera-box{width:min(100%,560px);background:#101820;border-radius:16px;padding:12px;color:white}.camera-box video{width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:10px}.camera-actions{display:flex;gap:10px;margin-top:10px}.camera-actions button{flex:1}
+
 footer{font-size:12px;color:#73818a;text-align:center;padding:18px}
 @media(max-width:520px){body{padding:12px}.panel{padding:14px}h1{font-size:22px}.row button,.row .filebtn{min-width:100%}}
 </style></head>
@@ -34,10 +34,11 @@ footer{font-size:12px;color:#73818a;text-align:center;padding:18px}
 <section class="panel">
 <div class="drop"><div style="font-size:34px">📷</div><b>写真を撮影・追加</b><p class="small">撮影するか、端末内の写真を複数選択できます。</p>
 <div class="row" style="justify-content:center;margin-top:10px">
- <button id="openCamera" type="button">📷 写真を撮る</button>
+ <button id="openCamera" type="button">📷 標準カメラで撮影</button>
  <label class="filebtn secondary" for="files" style="display:inline-block;margin:0">🖼️ 写真を選ぶ</label>
 </div>
 
+<input id="cameraFile" type="file" accept="image/*" capture="environment" aria-label="標準カメラで撮影" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 <input id="files" type="file" accept=".jpg,.jpeg,.png,.heic,.heif,.webp" multiple>
 </div>
 <div class="row" style="margin-top:14px;align-items:center">
@@ -51,7 +52,6 @@ footer{font-size:12px;color:#73818a;text-align:center;padding:18px}
 </section>
 <footer>オフライン利用を想定した単体HTMLアプリ。写真・PDFを外部へ送信しません。</footer>
 </main>
-<div id="cameraLayer" class="camera-layer" role="dialog" aria-modal="true" aria-label="カメラ撮影"><div class="camera-box"><video id="cameraVideo" autoplay playsinline muted></video><div class="camera-actions"><button id="takePhoto" type="button">撮影する</button><button id="closeCamera" type="button" class="secondary">キャンセル</button></div></div></div>
 <script>
 const $=s=>document.querySelector(s); let files=[];
 const launchParams=new URLSearchParams(location.search);
@@ -108,8 +108,11 @@ function refresh(){
  d.append(im,name,up,down,del);box.append(d)});
  $("#make").disabled=!files.length;$("#clear").disabled=!files.length;
 }
+function isSupportedImageFile(file){
+ return Boolean(file&&(file.type?.startsWith("image/")||/\.(jpe?g|png|heic|heif|webp|avif)$/i.test(file.name||"")));
+}
 function addSelectedPhotos(fileList){
- const added=Array.from(fileList||[]).filter(f=>f.type.startsWith("image/"));
+ const added=Array.from(fileList||[]).filter(isSupportedImageFile);
  if(!added.length)return;
  files.push(...added);refresh();
  $("#status").closest(".panel").hidden=false;
@@ -117,32 +120,15 @@ function addSelectedPhotos(fileList){
 }
 $("#files").addEventListener("change",e=>{addSelectedPhotos(e.target.files);e.target.value="";});
 
-let activeCameraStream=null;
-async function closeCamera(){
- if(activeCameraStream){activeCameraStream.getTracks().forEach(t=>t.stop());activeCameraStream=null;}
- $("#cameraVideo").srcObject=null;$("#cameraLayer").classList.remove("open");
-}
-$("#openCamera").addEventListener("click",async()=>{
- if(!navigator.mediaDevices?.getUserMedia){$("#status").closest(".panel").hidden=false;$("#status").textContent="このブラウザーではカメラを直接起動できません。HTTPS接続とカメラ対応ブラウザーを確認してください。";return;}
- try{
-  activeCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
-  $("#cameraVideo").srcObject=activeCameraStream;$("#cameraLayer").classList.add("open");
-  await $("#cameraVideo").play();
- }catch(err){
-  await closeCamera();
-  $("#status").closest(".panel").hidden=false;
-  $("#status").textContent="カメラを起動できませんでした。ブラウザーのカメラ権限を許可してください。"+(err.message||"");
- }
+// OS標準のカメラアプリを使う。Androidでは背面カメラを指定する。
+$("#openCamera").addEventListener("click",()=>{
+ const cameraInput=$("#cameraFile");
+ if(!cameraInput){$("#status").closest(".panel").hidden=false;$("#status").textContent="カメラ起動欄が見つかりません。ページを再読み込みしてください。";return;}
+ cameraInput.click();
 });
-$("#closeCamera").addEventListener("click",closeCamera);
-$("#takePhoto").addEventListener("click",async()=>{
- const video=$("#cameraVideo");if(!video.videoWidth)return;
- const canvas=document.createElement("canvas");canvas.width=video.videoWidth;canvas.height=video.videoHeight;
- canvas.getContext("2d").drawImage(video,0,0);
- const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",0.92));
- if(!blob){$("#status").textContent="撮影した写真を読み込めませんでした。";return;}
- const shot=new File([blob],`camera_${Date.now()}.jpg`,{type:"image/jpeg",lastModified:Date.now()});
- addSelectedPhotos([shot]);await closeCamera();
+$("#cameraFile").addEventListener("change",event=>{
+ addSelectedPhotos(event.target.files);
+ event.target.value="";
 });
 
 
@@ -184,8 +170,8 @@ async function buildUnderTarget(paper, maxEdge, targetBytes){
  async function makeCandidate(edge,quality){
   attempts++;
   $("#status").textContent=
-   "完成PDF全体を約500KBに調整中… "+attempts+"回目\n"+
-   "写真："+files.length+"枚 / PDF目標：約"+Math.round(targetBytes/1024)+"KB\n"+
+   "写真1枚あたり約300KBを目標に画質を調整中… "+attempts+"回目\n"+
+   "写真："+files.length+"枚 / PDF目標：約"+Math.round(targetBytes/1024)+"KB（1枚約300KB）\n"+
    "画像最大辺："+edge+"px / 画質："+Math.round(quality*100)+"%";
   const imgs=[];
   for(let i=0;i<files.length;i++){
@@ -228,10 +214,10 @@ $("#make").onclick=async()=>{
  if(!files.length)return;
  $("#make").disabled=true;
  try{
-  const paper="2L",edge=2800;
+  const paper="2L",edge=3200;
   const original=files.reduce((s,f)=>s+f.size,0);
-  // 500KBは写真枚数ごとではなく、完成PDFファイル1個全体の目標容量。
-  const targetBytes=500*1024;
+  // 写真1枚につき約300KB。3枚ならPDF全体で約900KBが目安。
+  const targetBytes=300*1024*files.length;
   const result=await buildUnderTarget(paper,edge,targetBytes);
   const pdfFilename=nextPdfFilename();
   const pdfFile=new File([result.blob],pdfFilename,{type:"application/pdf"});
@@ -272,22 +258,24 @@ $("#make").onclick=async()=>{
    saveMessage="\n\nPDFのダウンロードを開始しました。保存先はブラウザーの設定に従います。";
   }
   const achieved=result.blob.size<=targetBytes*1.04;
-  const nearTarget=result.blob.size>=targetBytes*0.80&&achieved;
   const averagePerPhoto=result.blob.size/files.length;
+  const targetPerPhoto=300*1024;
+  const nearTarget=averagePerPhoto>=targetPerPhoto*0.80&&achieved;
   const resultMessage=nearTarget
-   ?"目標容量内：完成したPDF全体が約500KBです。"
-   :(achieved?"元写真の情報量により500KB未満ですが、画質を落とさず作成しました。":"注意：500KB以内に収まらず、最も近い容量のPDFを作成しました。");
+   ?"目標容量内：写真1枚あたり約300KBです。"
+   :(achieved?"元写真の情報量により300KB未満ですが、画質を落とさず作成しました。":"注意：目標容量を超えました。最も近い容量のPDFを作成しました。");
   $("#status").textContent=
    resultMessage+"\n"+
    "写真枚数："+files.length+"枚\n"+
    "1枚あたり平均："+fmt(averagePerPhoto)+"\n"+
+   "写真1枚の目標：約300KB\n"+
+   "PDF全体の目標：約"+Math.round(targetBytes/1024)+"KB\n"+
    "元写真合計："+fmt(original)+"\n"+
    "完成PDF容量："+fmt(result.blob.size)+"\n"+
-   "PDF目標容量：約500KB（写真枚数に関係なく1ファイル全体）\n"+
    "適用画質："+Math.round(result.quality*100)+"%\n"+
    "画像最大辺："+result.edge+"px\n"+
    "試行回数："+result.attempts+"\n\n"+
-   (achieved?"PDFを作成しました。":"元写真の枚数・内容によっては500KB前後にできない場合があります。")+saveMessage;
+   (achieved?"PDFを作成しました。":"写真の枚数・内容によっては目標容量内にできない場合があります。")+saveMessage;
   if(outputStarted){
    clearPhotoStock();
   }

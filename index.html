@@ -103,6 +103,7 @@ function addSelectedPhotos(fileList){
  const added=Array.from(fileList||[]).filter(f=>f.type.startsWith("image/"));
  if(!added.length)return;
  files.push(...added);refresh();
+ $("#status").closest(".panel").hidden=false;
  $("#status").textContent=`${added.length}枚を追加しました。現在 ${files.length}枚をストックしています。`;
 }
 $("#files").addEventListener("change",e=>{addSelectedPhotos(e.target.files);e.target.value="";});
@@ -213,9 +214,11 @@ $("#make").onclick=async()=>{
   if(outputStarted){
    files=[];
    refresh();
-   $("#status").textContent+="\n\n写真ストックをクリアしました。次のPDFを作成できます。";
+   $("#status").textContent="";
+   $("#status").closest(".panel").hidden=true;
   }
  }catch(e){
+  $("#status").closest(".panel").hidden=false;
   $("#status").textContent="処理できませんでした："+(e.message||e)+"\nHEICなど、ブラウザーが直接読み込めない形式はJPG/PNGに変換してからお試しください。";
  }finally{$("#make").disabled=!files.length;}
 };

@@ -179,7 +179,7 @@ async function imageToJpeg(file,maxEdge,quality){
 }
 async function buildUnderTarget(paper, maxEdge, targetBytes){
  const qualityMax=0.96,qualityMin=0.25,tolerance=1.04,binarySteps=6;
- const edgeCandidates=[maxEdge,2100,1800,1500,1200,900].filter((v,i,a)=>v>0&&a.indexOf(v)===i);
+ const edgeCandidates=[maxEdge,2400,2100,1800,1500,1200].filter((v,i,a)=>v>0&&a.indexOf(v)===i);
  let best=null,attempts=0;
  async function makeCandidate(edge,quality){
   attempts++;
@@ -228,7 +228,7 @@ $("#make").onclick=async()=>{
  if(!files.length)return;
  $("#make").disabled=true;
  try{
-  const paper="2L",edge=2400;
+  const paper="2L",edge=2800;
   const original=files.reduce((s,f)=>s+f.size,0);
   // 500KBは写真枚数ごとではなく、完成PDFファイル1個全体の目標容量。
   const targetBytes=500*1024;
@@ -272,9 +272,13 @@ $("#make").onclick=async()=>{
    saveMessage="\n\nPDFのダウンロードを開始しました。保存先はブラウザーの設定に従います。";
   }
   const achieved=result.blob.size<=targetBytes*1.04;
+  const nearTarget=result.blob.size>=targetBytes*0.80&&achieved;
   const averagePerPhoto=result.blob.size/files.length;
+  const resultMessage=nearTarget
+   ?"目標容量内：完成したPDF全体が約500KBです。"
+   :(achieved?"元写真の情報量により500KB未満ですが、画質を落とさず作成しました。":"注意：500KB以内に収まらず、最も近い容量のPDFを作成しました。");
   $("#status").textContent=
-   (achieved?"目標容量内：完成したPDF全体が約500KBです。":"注意：500KB以内に収まらず、最も近い容量のPDFを作成しました。")+"\n"+
+   resultMessage+"\n"+
    "写真枚数："+files.length+"枚\n"+
    "1枚あたり平均："+fmt(averagePerPhoto)+"\n"+
    "元写真合計："+fmt(original)+"\n"+

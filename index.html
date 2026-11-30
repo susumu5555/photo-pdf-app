@@ -145,7 +145,7 @@ $("#takePhoto").addEventListener("click",async()=>{
  addSelectedPhotos([shot]);await closeCamera();
 });
 
-$("#camera").addEventListener("change",e=>{addSelectedPhotos(e.target.files);e.target.value="";});
+
 $("#clear").onclick=()=>{files=[];refresh();$("#status").textContent="写真を追加してください。"};
 
 const enc=s=>new TextEncoder().encode(s);

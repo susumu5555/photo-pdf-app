@@ -61,7 +61,7 @@ footer{font-size:12px;color:#73818a;text-align:center;padding:18px}
  try{
   const target=new URL(returnUrl,location.href);
   if(target.origin===location.origin&&target.pathname.startsWith('/kouji-kantan-seikyu-test/')&&target.pathname.endsWith('/field-register.html')){
-   document.write('<script src="/kouji-kantan-seikyu-test/test-storage-isolation.js?v=1"><\\/script>');
+   document.write('<script src="/kouji-kantan-seikyu-test/test-storage-isolation.js?v=1"><\/script>');
   }
  }catch(e){console.error('テスト版のPDF保存領域を判定できません',e);}
 })();

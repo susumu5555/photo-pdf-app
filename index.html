@@ -53,30 +53,22 @@ footer{font-size:12px;color:#73818a;text-align:center;padding:18px}
 <footer>オフライン利用を想定した単体HTMLアプリ。写真・PDFを外部へ送信しません。</footer>
 </main>
 <script>
-/* When launched from the test field-management app, use its exact isolated
-   localStorage and IndexedDB namespace for the PDF handoff. Standalone use is unchanged. */
-(()=>{
- const q=new URLSearchParams(location.search),returnUrl=q.get('returnUrl')||'';
- if(!q.get('projectId')||!returnUrl)return;
- try{
-  const target=new URL(returnUrl,location.href);
-  if(target.origin===location.origin&&target.pathname.startsWith('/kouji-kantan-seikyu-test/')&&target.pathname.endsWith('/field-register.html')){
-   document.write('<script src="/kouji-kantan-seikyu-test/test-storage-isolation.js?v=1"><\/script>');
-  }
- }catch(e){console.error('テスト版のPDF保存領域を判定できません',e);}
-})();
-</script>
-<script>
 const $=s=>document.querySelector(s); let files=[];
 const launchParams=new URLSearchParams(location.search);
 const linkedProjectId=launchParams.get('projectId')||'';
 const returnUrlParam=launchParams.get('returnUrl')||'';
 const linkedPdfCategory=launchParams.get('pdfCategory')||'unclassified';
+let linkedTestApp=false;
+try{
+ const target=new URL(returnUrlParam,location.href);
+ linkedTestApp=Boolean(linkedProjectId&&returnUrlParam&&target.origin===location.origin&&target.pathname.startsWith('/kouji-kantan-seikyu-test/')&&target.pathname.endsWith('/field-register.html')&&target.searchParams.get('projectId')===linkedProjectId&&target.searchParams.get('page')==='ledger');
+}catch(e){}
+const testStoragePrefix=linkedTestApp?'kouji-test-v1__':'';
 async function savePdfForFieldReturn(blob,fileName){
  const target=new URL(returnUrlParam,location.href);
  if(target.origin!==location.origin||!target.pathname.endsWith('/field-register.html')||target.searchParams.get('projectId')!==linkedProjectId||target.searchParams.get('page')!=='ledger')throw Error('戻り先URLを確認できません');
  const db=await new Promise((resolve,reject)=>{
-  const req=indexedDB.open('genbaProjectPdfs',1);
+  const req=indexedDB.open(testStoragePrefix+'genbaProjectPdfs',1);
   req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('pdfs'))req.result.createObjectStore('pdfs',{keyPath:'id'});};
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
  });
@@ -86,7 +78,7 @@ async function savePdfForFieldReturn(blob,fileName){
   const tx=db.transaction('pdfs','readwrite');tx.objectStore('pdfs').put(record);
   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
  });
- localStorage.setItem('genbaPhotoPdfReturn_v1',JSON.stringify({recordId,projectId:linkedProjectId,category:record.category,fileName}));
+ localStorage.setItem(testStoragePrefix+'genbaPhotoPdfReturn_v1',JSON.stringify({recordId,projectId:linkedProjectId,category:record.category,fileName}));
  clearPhotoStock();
  location.replace(target.href);
 }

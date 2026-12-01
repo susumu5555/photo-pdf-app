@@ -53,6 +53,20 @@ footer{font-size:12px;color:#73818a;text-align:center;padding:18px}
 <footer>オフライン利用を想定した単体HTMLアプリ。写真・PDFを外部へ送信しません。</footer>
 </main>
 <script>
+/* When launched from the test field-management app, use its exact isolated
+   localStorage and IndexedDB namespace for the PDF handoff. Standalone use is unchanged. */
+(()=>{
+ const q=new URLSearchParams(location.search),returnUrl=q.get('returnUrl')||'';
+ if(!q.get('projectId')||!returnUrl)return;
+ try{
+  const target=new URL(returnUrl,location.href);
+  if(target.origin===location.origin&&target.pathname.startsWith('/kouji-kantan-seikyu-test/')&&target.pathname.endsWith('/field-register.html')){
+   document.write('<script src="/kouji-kantan-seikyu-test/test-storage-isolation.js?v=1"><\\/script>');
+  }
+ }catch(e){console.error('テスト版のPDF保存領域を判定できません',e);}
+})();
+</script>
+<script>
 const $=s=>document.querySelector(s); let files=[];
 const launchParams=new URLSearchParams(location.search);
 const linkedProjectId=launchParams.get('projectId')||'';

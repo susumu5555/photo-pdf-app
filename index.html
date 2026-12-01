@@ -30,7 +30,7 @@ footer{font-size:12px;color:#73818a;text-align:center;padding:18px}
 @media(max-width:520px){body{padding:12px}.panel{padding:14px}h1{font-size:22px}.row button,.row .filebtn{min-width:100%}}
 </style></head>
 <body><main class="app">
-<header><h1>写真PDFメーカー</h1><div class="sub">写真を選ぶだけ。端末内でPDF化・自動圧縮。</div></header>
+<header><h1>写真PDFメーカー</h1><div class="sub">写真を選ぶだけ。端末内でPDF化・自動圧縮。 <strong id="buildVersion">写真PDF v1.21</strong></div></header>
 <section class="panel">
 <div class="drop"><div style="font-size:34px">📷</div><b>写真を撮影・追加</b><p class="small">撮影するか、端末内の写真を複数選択できます。</p>
 <div class="row" style="justify-content:center;margin-top:10px">
@@ -61,10 +61,11 @@ const linkedPdfCategory=launchParams.get('pdfCategory')||'unclassified';
 let linkedTestApp=false;
 try{
  const target=new URL(returnUrlParam,location.href);
- linkedTestApp=Boolean(linkedProjectId&&returnUrlParam&&target.origin===location.origin&&target.pathname.startsWith('/kouji-kantan-seikyu-test/')&&target.pathname.endsWith('/field-register.html')&&target.searchParams.get('projectId')===linkedProjectId&&target.searchParams.get('page')==='ledger');
+ linkedTestApp=Boolean(launchParams.get('storageMode')==='test'&&linkedProjectId&&returnUrlParam&&target.origin===location.origin&&target.pathname.startsWith('/kouji-kantan-seikyu-test/')&&target.pathname.endsWith('/field-register.html')&&target.searchParams.get('projectId')===linkedProjectId&&target.searchParams.get('page')==='ledger');
 }catch(e){}
 const testStoragePrefix=linkedTestApp?'kouji-test-v1__':'';
 async function savePdfForFieldReturn(blob,fileName){
+ if(linkedProjectId&&returnUrlParam&&!linkedTestApp)throw Error('テスト版の保存先を確認できません。工事管理アプリから開き直してください。');
  const target=new URL(returnUrlParam,location.href);
  if(target.origin!==location.origin||!target.pathname.endsWith('/field-register.html')||target.searchParams.get('projectId')!==linkedProjectId||target.searchParams.get('page')!=='ledger')throw Error('戻り先URLを確認できません');
  const db=await new Promise((resolve,reject)=>{

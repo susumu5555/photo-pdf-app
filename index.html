@@ -30,7 +30,7 @@ footer{font-size:12px;color:#73818a;text-align:center;padding:18px}
 @media(max-width:520px){body{padding:12px}.panel{padding:14px}h1{font-size:22px}.row button,.row .filebtn{min-width:100%}}
 </style></head>
 <body><main class="app">
-<header><h1>写真PDFメーカー</h1><div class="sub">写真を選ぶだけ。端末内でPDF化・自動圧縮。 <strong id="buildVersion">写真PDF v1.21</strong></div></header>
+<header><h1>写真PDFメーカー</h1><div class="sub">写真を選ぶだけ。端末内でPDF化・自動圧縮。 <strong id="buildVersion">写真PDF v1.22</strong></div></header>
 <section class="panel">
 <div class="drop"><div style="font-size:34px">📷</div><b>写真を撮影・追加</b><p class="small">撮影するか、端末内の写真を複数選択できます。</p>
 <div class="row" style="justify-content:center;margin-top:10px">
@@ -234,8 +234,9 @@ $("#make").onclick=async()=>{
     clearPhotoStock();
     return;
    }catch(returnError){
-    console.warn('現場画面への復帰連携に失敗しました',returnError);
-    $('#status').textContent='現場画面への自動復帰に失敗しました。通常のPDF保存を続けます。';
+    console.error('現場画面への復帰連携に失敗しました',returnError);
+    $('#status').textContent='現場への保存連携に失敗しました。通常のPDFダウンロードには切り替えていません。写真はこの画面に保持しています。通信・保存状態を確認してから再試行してください。\\n原因：'+(returnError?.message||returnError);
+    return;
    }
   }
   const isAppleMobile=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
